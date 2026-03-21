@@ -1,11 +1,17 @@
-from pydantic import BaseModel, EmailStr
+from pydantic import BaseModel, EmailStr, Field, validator
 
 class UserBase(BaseModel):
     username: str
     email: EmailStr
 
 class UserCreate(UserBase):
-    password: str
+    password: str = Field(..., min_length=6, max_length=128)
+
+    @validator('password')
+    def check_password_length(cls, v):
+        if len(v) > 128:
+            raise ValueError('Password too long (max 128 characters)')
+        return v
 
 class User(UserBase):
     id: int

@@ -9,7 +9,7 @@ import database
 import crud
 from config import SECRET_KEY, ALGORITHM, ACCESS_TOKEN_EXPIRE_MINUTES
 
-pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
+pwd_context = CryptContext(schemes=["pbkdf2_sha256"], deprecated="auto")
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="login")
 
 def verify_password(plain_password, hashed_password):
@@ -41,12 +41,10 @@ async def get_current_user(token: str = Depends(oauth2_scheme), db: Session = De
         username = payload.get("sub")
         if username is None:
             raise credentials_exception
-        # теперь username точно строка
         token_data = schemas.TokenData(username=username)
     except JWTError:
         raise credentials_exception
 
-    # дополнительная проверка (на случай, если вдруг None)
     if token_data.username is None:
         raise credentials_exception
 
