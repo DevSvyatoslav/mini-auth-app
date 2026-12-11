@@ -9,8 +9,8 @@
     <div class="container">
         <h2>Вход</h2>
         <form id="loginForm">
-            <input type="text" id="username" placeholder="Имя пользователя" required>
-            <input type="password" id="password" placeholder="Пароль" required>
+            <input type="text" id="username" placeholder="Имя пользователя" minlength="3" maxlength="32" autocomplete="username" required>
+            <input type="password" id="password" placeholder="Пароль" minlength="8" maxlength="128" autocomplete="current-password" required>
             <button type="submit">Войти</button>
         </form>
         <p>Нет аккаунта? <a href="register.html">Зарегистрироваться</a></p>
