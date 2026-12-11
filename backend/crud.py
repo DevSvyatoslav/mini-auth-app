@@ -1,20 +1,23 @@
+from sqlalchemy import select
 from sqlalchemy.orm import Session
+
 import models
 import schemas
-import auth
 
-def get_user_by_username(db: Session, username: str):
-    return db.query(models.User).filter(models.User.username == username).first()
 
-def get_user_by_email(db: Session, email: str):
-    return db.query(models.User).filter(models.User.email == email).first()
+def get_user_by_username(db: Session, username: str) -> models.User | None:
+    return db.scalar(select(models.User).where(models.User.username == username))
 
-def create_user(db: Session, user: schemas.UserCreate):
-    hashed_password = auth.get_password_hash(user.password)
+
+def get_user_by_email(db: Session, email: str) -> models.User | None:
+    return db.scalar(select(models.User).where(models.User.email == email))
+
+
+def create_user(db: Session, user: schemas.UserCreate, hashed_password: str) -> models.User:
     db_user = models.User(
         username=user.username,
-        email=user.email,
-        hashed_password=hashed_password
+        email=str(user.email),
+        hashed_password=hashed_password,
     )
     db.add(db_user)
     db.commit()

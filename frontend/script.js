@@ -1,84 +1,111 @@
-const API_URL = 'http://localhost:8000';
+const API_URL = '';
 
-// Регистрация
-if (document.getElementById('registerForm')) {
-    document.getElementById('registerForm').addEventListener('submit', async (e) => {
-        e.preventDefault();
-        const username = document.getElementById('username').value;
-        const email = document.getElementById('email').value;
+async function getErrorMessage(response, fallback) {
+    try {
+        const body = await response.json();
+        return typeof body.detail === 'string' ? body.detail : fallback;
+    } catch {
+        return fallback;
+    }
+}
+
+function showMessage(element, message, isError = true) {
+    element.textContent = message;
+    element.style.color = isError ? '#dc2626' : '#16a34a';
+}
+
+const registerForm = document.getElementById('registerForm');
+if (registerForm) {
+    registerForm.addEventListener('submit', async (event) => {
+        event.preventDefault();
+        const message = document.getElementById('message');
+        const username = document.getElementById('username').value.trim();
+        const email = document.getElementById('email').value.trim();
         const password = document.getElementById('password').value;
 
-        const response = await fetch(`${API_URL}/register`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ username, email, password })
-        });
+        try {
+            const response = await fetch(`${API_URL}/register`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ username, email, password }),
+            });
 
-        const messageDiv = document.getElementById('message');
-        if (response.ok) {
-            messageDiv.style.color = 'green';
-            messageDiv.innerText = 'Регистрация успешна! Теперь войдите.';
-            setTimeout(() => { window.location.href = 'login.html'; }, 1500);
-        } else {
-            const error = await response.json();
-            messageDiv.innerText = error.detail || 'Ошибка регистрации';
+            if (!response.ok) {
+                showMessage(message, await getErrorMessage(response, 'Ошибка регистрации'));
+                return;
+            }
+
+            showMessage(message, 'Регистрация успешна! Теперь войдите.', false);
+            setTimeout(() => { window.location.href = 'login.html'; }, 1200);
+        } catch {
+            showMessage(message, 'Не удалось подключиться к серверу. Попробуйте позже.');
         }
     });
 }
 
-// Логин
-if (document.getElementById('loginForm')) {
-    document.getElementById('loginForm').addEventListener('submit', async (e) => {
-        e.preventDefault();
-        const username = document.getElementById('username').value;
+const loginForm = document.getElementById('loginForm');
+if (loginForm) {
+    loginForm.addEventListener('submit', async (event) => {
+        event.preventDefault();
+        const message = document.getElementById('message');
+        const username = document.getElementById('username').value.trim();
         const password = document.getElementById('password').value;
 
-        const response = await fetch(`${API_URL}/login`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ username, password })
-        });
+        try {
+            const response = await fetch(`${API_URL}/login`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ username, password }),
+            });
 
-        const messageDiv = document.getElementById('message');
-        if (response.ok) {
+            if (!response.ok) {
+                showMessage(message, await getErrorMessage(response, 'Ошибка входа'));
+                return;
+            }
+
             const data = await response.json();
             localStorage.setItem('token', data.access_token);
             window.location.href = 'main.html';
-        } else {
-            const error = await response.json();
-            messageDiv.innerText = error.detail || 'Ошибка входа';
+        } catch {
+            showMessage(message, 'Не удалось подключиться к серверу. Попробуйте позже.');
         }
     });
 }
 
-// Главная страница
-if (window.location.pathname.includes('main.html')) {
+if (window.location.pathname.endsWith('/main.html')) {
     const token = localStorage.getItem('token');
     if (!token) {
-        window.location.href = 'login.html';
+        window.location.replace('login.html');
+    } else {
+        const message = document.getElementById('message');
+        const logoutButton = document.getElementById('logoutBtn');
+
+        logoutButton.addEventListener('click', () => {
+            localStorage.removeItem('token');
+            window.location.replace('login.html');
+        });
+
+        fetch(`${API_URL}/users/me`, {
+            headers: { Authorization: `Bearer ${token}` },
+        })
+            .then(async (response) => {
+                if (response.status === 401) {
+                    localStorage.removeItem('token');
+                    window.location.replace('login.html');
+                    return null;
+                }
+                if (!response.ok) {
+                    throw new Error(await getErrorMessage(response, 'Не удалось загрузить профиль'));
+                }
+                return response.json();
+            })
+            .then((user) => {
+                if (!user) return;
+                document.getElementById('username').textContent = user.username;
+                document.getElementById('userInfo').textContent = `Email: ${user.email}`;
+            })
+            .catch((error) => {
+                showMessage(message, error.message || 'Не удалось подключиться к серверу.');
+            });
     }
-
-    fetch(`${API_URL}/users/me`, {
-        headers: { 'Authorization': `Bearer ${token}` }
-    })
-    .then(response => {
-        if (response.ok) {
-            return response.json();
-        } else {
-            throw new Error();
-        }
-    })
-    .then(user => {
-        document.getElementById('username').innerText = user.username;
-        document.getElementById('userInfo').innerHTML = `<p>Email: ${user.email}</p>`;
-    })
-    .catch(() => {
-        localStorage.removeItem('token');
-        window.location.href = 'login.html';
-    });
-
-    document.getElementById('logoutBtn').addEventListener('click', () => {
-        localStorage.removeItem('token');
-        window.location.href = 'login.html';
-    });
 }

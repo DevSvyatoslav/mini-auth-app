@@ -1,27 +1,29 @@
-from pydantic import BaseModel, EmailStr, Field, validator
+from pydantic import BaseModel, ConfigDict, EmailStr, Field
 
-class UserBase(BaseModel):
+
+class LoginRequest(BaseModel):
+    username: str = Field(min_length=1, max_length=128)
+    password: str = Field(min_length=1, max_length=128)
+
+
+class UserCreate(BaseModel):
+    username: str = Field(
+        min_length=3,
+        max_length=32,
+        pattern=r"^[a-zA-Z0-9_.-]+$",
+    )
+    email: EmailStr
+    password: str = Field(min_length=8, max_length=128)
+
+
+class User(BaseModel):
+    id: int
     username: str
     email: EmailStr
 
-class UserCreate(UserBase):
-    password: str = Field(..., min_length=6, max_length=128)
+    model_config = ConfigDict(from_attributes=True)
 
-    @validator('password')
-    def check_password_length(cls, v):
-        if len(v) > 128:
-            raise ValueError('Password too long (max 128 characters)')
-        return v
-
-class User(UserBase):
-    id: int
-
-    class Config:
-        from_attributes = True
 
 class Token(BaseModel):
     access_token: str
     token_type: str
-
-class TokenData(BaseModel):
-    username: str | None = None

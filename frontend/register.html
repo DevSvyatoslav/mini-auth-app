@@ -9,9 +9,9 @@
     <div class="container">
         <h2>Регистрация</h2>
         <form id="registerForm">
-            <input type="text" id="username" placeholder="Имя пользователя" required>
-            <input type="email" id="email" placeholder="Email" required>
-            <input type="password" id="password" placeholder="Пароль" required>
+            <input type="text" id="username" placeholder="Имя пользователя" minlength="3" maxlength="32" pattern="[A-Za-z0-9_.-]+" autocomplete="username" required>
+            <input type="email" id="email" placeholder="Email" maxlength="320" autocomplete="email" required>
+            <input type="password" id="password" placeholder="Пароль" minlength="8" maxlength="128" autocomplete="new-password" required>
             <button type="submit">Зарегистрироваться</button>
         </form>
         <p>Уже есть аккаунт? <a href="login.html">Войти</a></p>

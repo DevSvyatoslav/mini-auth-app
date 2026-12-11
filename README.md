@@ -1,96 +1,92 @@
-# 🔐 Mini Auth App
+# Mini Auth App
 
-Простое приложение для аутентификации (регистрация, логин, защищённый профиль) на FastAPI + SQLite + простой фронтенд (HTML, CSS, JS).
+Учебное приложение регистрации и входа на FastAPI, SQLAlchemy 2.1, SQLite и HTML/CSS/JavaScript. Backend также раздаёт frontend, поэтому CORS для локального запуска не требуется.
 
-## 🚀 Функции
+## Возможности
 
-- Регистрация с проверкой уникальности username и email
-- Вход с выдачей JWT-токена
-- Защищённый эндпоинт `/users/me` для получения данных текущего пользователя
-- Фронтенд на чистом JS с хранением токена в `localStorage`
-- Пароли хешируются через `pbkdf2_sha256` (без проблем с bcrypt)
+- Регистрация с проверкой имени пользователя и email
+- Вход по имени пользователя и паролю
+- JWT-доступ к `GET /users/me`
+- Argon2-хеширование новых паролей
+- Автоматический переход со старых PBKDF2-хешей на Argon2 после успешного входа
+- Swagger UI по адресу `/docs`
 
-## 🛠️ Технологии
+Frontend хранит bearer-токен в `localStorage` для простоты учебного примера. Для production-приложения стоит перейти на защищённые HttpOnly-cookie и добавить защиту от CSRF.
 
-Бэкенд: FastAPI, SQLAlchemy + SQLite, Pydantic, JWT (python-jose), Passlib  
-Фронтенд: HTML5, CSS3, Vanilla JS (async/await, fetch)
+## Запуск
 
-## 📦 Установка и запуск
+Нужен Python 3.10 или новее.
 
-<pre><code># Клонируем репозиторий
+```bash
 git clone https://github.com/DevSvyatoslav/mini-auth-app.git
-cd mini-auth-app/backend
+cd mini-auth-app
+python -m venv .venv
+```
 
-# Создаём виртуальное окружение (Python 3.12+)
-python -m venv venv
-# Linux/Mac:
-source venv/bin/activate
-# Windows:
-venv\Scripts\activate
+Активируйте окружение:
 
-# Устанавливаем зависимости
-pip install -r requirements.txt
+```bash
+# Linux/macOS
+source .venv/bin/activate
 
-# Запускаем сервер
+# Windows PowerShell
+.venv\Scripts\Activate.ps1
+```
+
+Создайте `.env` из шаблона и задайте собственный секретный ключ:
+
+```bash
+cp .env.example .env
+python -c "import secrets; print(secrets.token_urlsafe(48))"
+```
+
+Скопируйте выведенное значение в `SECRET_KEY` в `.env`. Не публикуйте этот файл.
+
+```bash
+python -m pip install -r backend/requirements.txt
+cd backend
 uvicorn main:app --reload
-</code></pre>
+```
 
-Фронтенд откройте, перейдя в папку `frontend` и дважды кликнув по `login.html`.
+Откройте <http://127.0.0.1:8000>. По умолчанию используется `backend/test.db`; URL базы и время жизни токена можно задать в `.env`.
 
-## 📁 Структура проекта
+## API
 
-<pre>
-backend/
-├── config.py          # Переменные окружения
-├── database.py        # Настройка SQLite
-├── models.py          # SQLAlchemy модель User
-├── schemas.py         # Pydantic схемы
-├── crud.py            # Работа с БД
-├── auth.py            # JWT и хеширование
-├── main.py            # FastAPI приложение
-└── requirements.txt
+`POST /register`
 
-frontend/
-├── login.html
-├── register.html
-├── main.html
-├── script.js
-└── style.css
-</pre>
+```json
+{
+  "username": "svyatoslav",
+  "email": "svyatoslav@example.com",
+  "password": "a-secure-password"
+}
+```
 
-## 🧪 Тестирование
+`POST /login`
 
-Примеры запросов:
+```json
+{
+  "username": "svyatoslav",
+  "password": "a-secure-password"
+}
+```
 
-**POST /register**
-<pre><code>{
-  "username": "test",
-  "email": "test@example.com",
-  "password": "123456"
-}</code></pre>
+Login возвращает `access_token` и `token_type`. Передайте токен как `Authorization: Bearer <token>` в запросе `GET /users/me`.
 
-**POST /login**
-<pre><code>{
-  "username": "test",
-  "password": "123456"
-}</code></pre>
+## Тесты
 
-Ответ:
-<pre><code>{
-  "access_token": "...",
-  "token_type": "bearer"
-}</code></pre>
+Из корня проекта установите зависимости разработки и запустите тесты:
 
-**GET /users/me**  
-Заголовок: `Authorization: Bearer &lt;token&gt;`
+```bash
+python -m pip install -r backend/requirements-dev.txt
+cd backend
+python -m pytest
+```
 
-## 🤝 Лицензия
+## Зависимости и хеши паролей
 
-MIT License  
-Copyright (c) 2026 DevSvyatoslav
+Зависимости backend зафиксированы в `backend/requirements.txt`; тестовые — в `backend/requirements-dev.txt`. Passlib оставлен только для чтения старых PBKDF2-хешей. После успешного входа такой хеш автоматически заменяется на Argon2; новые пароли сразу хешируются Argon2.
 
-Дополнительный файл `LICENSE` с полным текстом лицензии прилагается в репозитории.
+## Лицензия
 
-## ✍️ Автор
-
-[DevSvyatoslav](https://github.com/DevSvyatoslav)
+MIT. См. [`LICENSE`](LICENSE).
