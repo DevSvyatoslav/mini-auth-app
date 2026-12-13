@@ -9,7 +9,9 @@
 - JWT-доступ к `GET /users/me`
 - Argon2-хеширование новых паролей
 - Автоматический переход со старых PBKDF2-хешей на Argon2 после успешного входа
+- Проверка `/health`, включая соединение с базой данных
 - Swagger UI по адресу `/docs`
+- Автоматический запуск тестов и проверка JavaScript через GitHub Actions
 
 Frontend хранит bearer-токен в `localStorage` для простоты учебного примера. Для production-приложения стоит перейти на защищённые HttpOnly-cookie и добавить защиту от CSRF.
 
@@ -72,6 +74,7 @@ uvicorn main:app --reload
 ```
 
 Login возвращает `access_token` и `token_type`. Передайте токен как `Authorization: Bearer <token>` в запросе `GET /users/me`.
+`GET /health` возвращает `{"status": "ok"}`, если приложение может обратиться к базе данных.
 
 ## Тесты
 

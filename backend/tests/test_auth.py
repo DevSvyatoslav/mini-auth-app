@@ -33,6 +33,13 @@ def test_frontend_is_served_by_the_backend(client):
     assert 'id="loginForm"' in response.text
 
 
+def test_health_check_confirms_database_is_reachable(client):
+    response = client.get("/health")
+
+    assert response.status_code == status.HTTP_200_OK
+    assert response.json() == {"status": "ok"}
+
+
 def test_register_rejects_short_password(client):
     response = client.post(
         "/register",
